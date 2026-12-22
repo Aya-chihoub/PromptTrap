@@ -1,0 +1,12 @@
+*.egg-info
+.venv
+.ruff_cache
+test-local.sh
+
+.env
+.env.*
+**/logs/
+dns_honeypot/dns_queries.json
+*.mmdb
+node_modules/
+__pycache__/

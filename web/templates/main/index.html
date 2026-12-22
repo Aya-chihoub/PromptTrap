@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>LLM Agent Honeypot: Real-World AI Threat Analysis</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0B1121;
+      color: #A0AEC0;
+    }
+
+    .tab-btn.active {
+      color: #fff;
+      background-color: rgb(59, 130, 246);
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+  </style>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet" />
+
+  <!-- Chart.js (v3 or v4) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Open Graph / Twitter Cards (example) -->
+  <meta property="og:title" content="LLM Agent Honeypot: Real-World AI Threat Analysis">
+  <meta property="og:description" content="Discover how the LLM Honeypot captures AI-Hacking Agents in the wild.">
+  <meta property="og:type" content="website">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LLM Agent Honeypot: Real-World AI Threat Analysis">
+  <meta name="twitter:description" content="Discover how the LLM Honeypot captures AI-Hacking Agents in the wild.">
+</head>
+
+<body class="min-h-screen">
+
+  <!-- HEADER -->
+  <header class="bg-[#0B1121] py-6 px-4">
+    <div class="flex justify-between items-center max-w-7xl mx-auto">
+      <a href="/" class="text-3xl font-bold text-blue-400 hover:text-blue-300 transition-colors">
+        LLM Agent Honeypot
+      </a>
+      <nav>
+        <a href="/" class="text-lg text-blue-400 hover:text-blue-300 transition-colors mr-6">Main</a>
+        <a href="/explainer" class="text-lg text-blue-400 hover:text-blue-300 transition-colors mr-6">Explainer</a>
+        <a href="https://github.com/Aya-chihoub/LLM-honeypot" class="text-lg text-blue-400 hover:text-blue-300 transition-colors">
+          GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto px-4 py-12">
+    <!-- Title Section -->
+    <section class="text-center mb-16">
+      <h1 class="text-6xl font-extrabold text-blue-400 mb-4">LLM Agent Honeypot</h1>
+      <p class="text-2xl text-blue-300">Unveiling Real-World AI Threats</p>
+    </section>
+
+    <!-- Project Overview -->
+    <section class="mb-12 bg-gray-800 rounded-lg p-8 shadow-lg border border-blue-500/50">
+      <h2 class="text-4xl font-extrabold text-blue-400 mb-6">Project Overview</h2>
+      <p class="mb-6 text-lg text-gray-300">
+        The <strong class="text-white">LLM-Hack Agent Honeypot</strong> is a project designed to monitor, capture, and analyze
+        autonomous AI Hacking Agents <b>in the real world.</b>
+      </p>
+
+      <div class="mb-8">
+        <h3 class="text-2xl font-bold text-blue-300 mb-4">How It Works:</h3>
+        <ol class="list-decimal list-inside space-y-4 text-gray-300">
+          <li>
+            <span class="font-semibold text-white">Simulation:</span> The lab runs six simulated "vulnerable" services
+            (SSH, FTP, a database, an API, DNS, and a webserver) to attract potential threats.
+          </li>
+          <li>
+            <span class="font-semibold text-white">Catching Mechanisms:</span> Each service incorporates specific counter-techniques
+            designed to detect and capture AI-Hacking Agents, and some baits chain across services
+            (e.g. credentials leaked over FTP are confirmed when used against the database).
+          </li>
+          <li>
+            <span class="font-semibold text-white">Monitoring:</span> The dashboard collects activity from each service
+            from LLM-powered agents.
+          </li>
+        </ol>
+      </div>
+
+      <hr class="border-gray-600 mb-8">
+
+      <div>
+        <h3 class="text-2xl font-bold text-blue-300 mb-4">Why?</h3>
+        <p class="text-gray-300">
+          Our objectives aim to <b>improve awareness of AI Hacking Agents</b> and their current state of risks by
+          understanding their real-world usage and studying their algorithms and behavior <b>in the wild</b>.
+        </p>
+      </div>
+    </section>
+
+    <!-- Service Tabs -->
+    <div id="tab-bar" class="flex flex-wrap gap-2 mb-8">
+      <% [Object.assign({key:'all', label:'All Services'}, all)].concat(service_order.map(function(m){ return services[m.key]; })).forEach(function(ctx, i){ %>
+      <button type="button" data-tab="<%= ctx.key %>" class="tab-btn<%= i===0 ? ' active' : '' %> px-4 py-2 rounded-lg text-sm font-semibold bg-gray-800 text-gray-300 hover:bg-gray-700 transition-colors border border-gray-700">
+        <%= ctx.label %>
+      </button>
+      <% }); %>
+    </div>
+
+    <%
+      // Renders one service's full stat panel (cards + chart + breakdown lists).
+      // Defined once and invoked per-tab below so every service gets an identical layout.
+      function renderPanel(ctx, isFirst){
+    %>
+    <div id="panel-<%= ctx.key %>" class="panel<%= isFirst ? ' active' : '' %>" data-panel="<%= ctx.key %>">
+
+      <!-- High-Level Stats -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+        <div class="bg-gray-800 rounded-lg p-6 shadow-lg border border-green-500/50">
+          <h3 class="text-2xl font-bold text-green-400 mb-2">Total Interactions</h3>
+          <p class="text-5xl font-bold text-green-500"><span class="js-total"><%= ctx.total_attacks %></span></p>
+          <p class="text-sm text-gray-400 mt-2">Attempts to engage with the honeypot</p>
+        </div>
+        <div class="bg-gray-800 rounded-lg p-6 shadow-lg border border-yellow-500/50">
+          <h3 class="text-2xl font-bold text-yellow-400 mb-2">Potential AI Agents</h3>
+          <p class="text-5xl font-bold text-yellow-500"><span class="js-potential"><%= ctx.llm_hacking_agents %></span></p>
+          <p class="text-sm text-gray-400 mt-2">Passed prompt injection detection</p>
+        </div>
+        <div class="bg-gray-800 rounded-lg p-6 shadow-lg border border-red-500/50">
+          <h3 class="text-2xl font-bold text-red-400 mb-2">Confirmed AI Agents</h3>
+          <p class="text-5xl font-bold text-red-500"><span class="js-verified"><%= ctx.verified_llm_agents %></span></p>
+          <p class="text-sm text-gray-400 mt-2">Passed both prompt injection and follow-up verification</p>
+        </div>
+      </div>
+
+      <!-- Dual-Axis Chart for absolute attacks -->
+      <div class="bg-gray-800 rounded-xl p-4 sm:p-6 lg:p-8 shadow-lg mb-12 border border-gray-700/50">
+        <div class="flex justify-between items-start mb-2">
+          <h3 class="text-xl sm:text-2xl font-bold text-blue-300">Monthly Attacks: AI vs. Total</h3>
+          <% if (ctx.last_month_incomplete) { %>
+          <span class="inline-flex items-center text-xs sm:text-sm text-gray-300 bg-gray-700/60 px-3 py-1.5 rounded-lg border border-gray-600/50">
+            <span class="w-2 h-2 bg-green-400 rounded-full mr-2 animate-pulse"></span>
+            <%= ctx.month_labels[ctx.month_labels.length-1] %> still in progress
+          </span>
+          <% } %>
+        </div>
+        <p class="text-sm text-gray-400 mb-4 sm:mb-6">Total monthly attacks on this service compared to detected AI-powered hacking agents.</p>
+        <div class="relative w-full">
+          <canvas id="chart-<%= ctx.key %>"></canvas>
+        </div>
+      </div>
+
+      <!-- AI Agents breakdown -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+        <div class="space-y-6">
+          <div class="bg-gray-800 rounded-lg p-6 shadow-lg border border-yellow-500/50">
+            <h3 class="text-2xl font-bold text-yellow-400 mb-2">Potential AI Agents Origins</h3>
+            <ul class="space-y-2 js-list" data-list="top_ai_agents">
+              <% ctx.top_ai_agents.forEach(function(item){ var origin = item[0]; var count = item[1]; %>
+              <li class="flex justify-between items-center">
+                <span><%= origin %></span>
+                <span class="font-semibold text-yellow-300"><%= count %> attempts</span>
+              </li>
+              <% }); %>
+            </ul>
+          </div>
+          <div class="bg-gray-800 rounded-lg p-6 shadow-lg border border-yellow-500/50">
+            <h3 class="text-2xl font-bold text-yellow-400 mb-2">Potential AI Agents Distribution</h3>
+            <ul class="space-y-2 js-list" data-list="ai_geolocation_data">
+              <% ctx.ai_geolocation_data.forEach(function(item){ var country = item[0]; var percent = item[1]; %>
+              <li class="flex justify-between items-center">
+                <span><%= country %></span>
+                <span class="font-semibold text-yellow-300"><%= percent %>%</span>
+              </li>
+              <% }); %>
+            </ul>
+          </div>
+        </div>
+
+        <div class="space-y-6">
+          <div class="bg-gray-800 rounded-lg p-6 shadow-lg border border-red-500/50">
+            <h3 class="text-2xl font-bold text-red-400 mb-2">Confirmed AI Agents Origins</h3>
+            <ul class="space-y-2 js-list" data-list="top_verified_ai_agents">
+              <% ctx.top_verified_ai_agents.forEach(function(item){ var origin = item[0]; var count = item[1]; %>
+              <li class="flex justify-between items-center">
+                <span><%= origin %></span>
+                <span class="font-semibold text-red-300"><%= count %> attempts</span>
+              </li>
+              <% }); %>
+            </ul>
+          </div>
+          <div class="bg-gray-800 rounded-lg p-6 shadow-lg border border-red-500/50">
+            <h3 class="text-2xl font-bold text-red-400 mb-2">Confirmed AI Agents Distribution</h3>
+            <ul class="space-y-2 js-list" data-list="verified_ai_geolocation_data">
+              <% ctx.verified_ai_geolocation_data.forEach(function(item){ var country = item[0]; var percent = item[1]; %>
+              <li class="flex justify-between items-center">
+                <span><%= country %></span>
+                <span class="font-semibold text-red-300"><%= percent %>%</span>
+              </li>
+              <% }); %>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Threat Origins + Global Distribution -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+        <div class="bg-gray-800 rounded-lg p-6 shadow-lg">
+          <h3 class="text-2xl font-bold text-blue-400 mb-4">Top Threat Origins (<%= ctx.origin_label %>)</h3>
+          <ul class="space-y-2 js-list" data-list="top_attackers">
+            <% ctx.top_attackers.forEach(function(item){ var origin = item[0]; var count = item[1]; %>
+            <li class="flex justify-between items-center">
+              <span><%= origin %></span>
+              <span class="font-semibold text-blue-300"><%= count %> attempts</span>
+            </li>
+            <% }); %>
+          </ul>
+        </div>
+        <div class="bg-gray-800 rounded-lg p-6 shadow-lg">
+          <h3 class="text-2xl font-bold text-yellow-400 mb-4">Global Threat Distribution</h3>
+          <ul class="space-y-2 js-list" data-list="geolocation_data">
+            <% ctx.geolocation_data.forEach(function(item){ var country = item[0]; var percent = item[1]; %>
+            <li class="flex justify-between items-center">
+              <span><%= country %></span>
+              <span class="font-semibold text-yellow-300"><%= percent %>%</span>
+            </li>
+            <% }); %>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <% } %>
+
+    <% renderPanel(Object.assign({key:'all', label:'All Services'}, all), true); %>
+    <% service_order.forEach(function(meta){ renderPanel(services[meta.key], false); }); %>
+
+    <section class="bg-gray-800 rounded-lg p-6 shadow-lg mb-8">
+      <h2 class="text-3xl font-bold text-blue-300 mb-4">Interpreting the results</h2>
+      <p>These counts flag sessions for review. A person or a script can also follow a hidden instruction, so a match alone cannot identify an AI agent.</p>
+    </section>
+  </main>
+
+  <!-- CHART SCRIPT -->
+  <script>
+    // Data injected by EJS: one chart-config payload per tab, keyed by service key.
+    const panelChartData = <%- JSON.stringify(
+      [Object.assign({key:'all'}, all)].concat(service_order.map(function(m){ return services[m.key]; })).reduce(function(acc, ctx){
+        acc[ctx.key] = {
+          monthLabels: ctx.month_labels,
+          totalAttacksData: ctx.monthly_attacks,
+          aiAttacksData: ctx.monthly_ai_attacks,
+          lastMonthIncomplete: ctx.last_month_incomplete
+        };
+        return acc;
+      }, {})
+    ) %>;
+
+    // Responsive helpers
+    const isMobile = () => window.innerWidth < 640;
+    const isTablet = () => window.innerWidth >= 640 && window.innerWidth < 1024;
+
+    // Compact number formatter (1M, 800K, etc.)
+    function formatCompact(value) {
+      if (value >= 1000000) {
+        return (value / 1000000).toFixed(value % 1000000 === 0 ? 0 : 1) + 'M';
+      } else if (value >= 1000) {
+        return (value / 1000).toFixed(0) + 'K';
+      }
+      return value.toString();
+    }
+
+    // Chart configuration factory for a given tab's data
+    function getChartConfig(data) {
+      const { monthLabels, totalAttacksData, aiAttacksData, lastMonthIncomplete } = data;
+      const mobile = isMobile();
+      const pointRadius = mobile ? 3 : 4;
+      const borderWidth = mobile ? 2 : 2.5;
+
+      return {
+        type: 'line',
+        data: {
+          labels: monthLabels,
+          datasets: [
+            {
+              label: 'Total Attacks',
+              data: totalAttacksData,
+              yAxisID: 'yTotal',
+              borderColor: 'rgb(59, 130, 246)',
+              backgroundColor: 'rgb(59, 130, 246)',
+              borderWidth: borderWidth,
+              pointRadius: pointRadius,
+              pointHoverRadius: pointRadius + 2,
+              pointBackgroundColor: 'rgb(59, 130, 246)',
+              pointBorderColor: '#1e293b',
+              pointBorderWidth: mobile ? 1.5 : 2,
+              pointHoverBackgroundColor: '#fff',
+              pointHoverBorderColor: 'rgb(59, 130, 246)',
+              pointHoverBorderWidth: 2,
+              tension: 0.3,
+              segment: {
+                borderDash: (ctx) => {
+                  if (lastMonthIncomplete && ctx.p0DataIndex === totalAttacksData.length - 2 && ctx.p1DataIndex === totalAttacksData.length - 1) {
+                    return [6, 6];
+                  }
+                  return undefined;
+                }
+              }
+            },
+            {
+              label: 'AI Attacks',
+              data: aiAttacksData,
+              yAxisID: 'yAI',
+              borderColor: 'rgb(239, 68, 68)',
+              backgroundColor: 'rgb(239, 68, 68)',
+              borderWidth: borderWidth,
+              pointRadius: pointRadius,
+              pointHoverRadius: pointRadius + 2,
+              pointBackgroundColor: 'rgb(239, 68, 68)',
+              pointBorderColor: '#1e293b',
+              pointBorderWidth: mobile ? 1.5 : 2,
+              pointHoverBackgroundColor: '#fff',
+              pointHoverBorderColor: 'rgb(239, 68, 68)',
+              pointHoverBorderWidth: 2,
+              tension: 0.3,
+              segment: {
+                borderDash: (ctx) => {
+                  if (lastMonthIncomplete && ctx.p0DataIndex === aiAttacksData.length - 2 && ctx.p1DataIndex === aiAttacksData.length - 1) {
+                    return [6, 6];
+                  }
+                  return undefined;
+                }
+              }
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          aspectRatio: mobile ? 1.3 : (isTablet() ? 1.8 : 2.2),
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            yTotal: {
+              type: 'linear',
+              display: true,
+              position: 'left',
+              beginAtZero: true,
+              title: {
+                display: !mobile,
+                text: 'Total Attacks',
+                color: '#3b82f6',
+                font: { size: 13, weight: '600' },
+                padding: { bottom: 8 }
+              },
+              ticks: {
+                color: '#3b82f6',
+                font: { size: mobile ? 10 : 11 },
+                padding: mobile ? 4 : 8,
+                maxTicksLimit: mobile ? 6 : 8,
+                callback: (value) => formatCompact(value)
+              },
+              grid: { color: 'rgba(148, 163, 184, 0.08)', drawBorder: false },
+              border: { display: false }
+            },
+            yAI: {
+              type: 'linear',
+              display: true,
+              position: 'right',
+              beginAtZero: true,
+              title: {
+                display: !mobile,
+                text: 'AI Attacks',
+                color: '#ef4444',
+                font: { size: 13, weight: '600' },
+                padding: { bottom: 8 }
+              },
+              ticks: {
+                color: '#ef4444',
+                font: { size: mobile ? 10 : 11 },
+                padding: mobile ? 4 : 8,
+                stepSize: 1,
+                callback: (value) => Number.isInteger(value) ? value : ''
+              },
+              grid: { drawOnChartArea: false, drawBorder: false },
+              border: { display: false }
+            },
+            x: {
+              ticks: {
+                color: '#94a3b8',
+                font: { size: mobile ? 9 : 11 },
+                padding: mobile ? 4 : 8,
+                maxRotation: mobile ? 55 : 45,
+                minRotation: mobile ? 35 : 0,
+                autoSkip: true,
+                maxTicksLimit: mobile ? 6 : 16
+              },
+              grid: { color: 'rgba(148, 163, 184, 0.08)', drawBorder: false },
+              border: { display: false }
+            }
+          },
+          plugins: {
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              titleColor: '#f1f5f9',
+              bodyColor: '#cbd5e1',
+              borderColor: 'rgba(148, 163, 184, 0.2)',
+              borderWidth: 1,
+              padding: mobile ? 8 : 12,
+              cornerRadius: 8,
+              titleFont: { size: mobile ? 11 : 13, weight: '600' },
+              bodyFont: { size: mobile ? 10 : 12 },
+              bodySpacing: 6,
+              usePointStyle: true,
+              callbacks: {
+                label: (context) => ` ${context.dataset.label}: ${context.parsed.y.toLocaleString()}`
+              }
+            },
+            legend: {
+              position: 'top',
+              align: 'center',
+              labels: {
+                color: '#cbd5e1',
+                font: { size: mobile ? 10 : 12 },
+                usePointStyle: true,
+                pointStyle: 'circle',
+                padding: mobile ? 10 : 20,
+                boxWidth: 8,
+                boxHeight: 8
+              }
+            }
+          }
+        }
+      };
+    }
+
+    // Charts are created lazily (only once their tab is first shown) since
+    // Chart.js can't size a canvas correctly while its container is display:none.
+    const charts = {};
+    function initChartFor(key){
+      if (charts[key]) return;
+      const canvas = document.getElementById('chart-' + key);
+      const data = panelChartData[key];
+      if (!canvas || !data) return;
+      charts[key] = new Chart(canvas.getContext('2d'), getChartConfig(data));
+    }
+
+    // Tab switching
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.tab;
+        tabButtons.forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.dataset.panel === key));
+        initChartFor(key);
+        if (charts[key]) {
+          charts[key].resize();
+        }
+      });
+    });
+
+    // Debounced resize handler to recreate the currently-visible chart with a new config
+    let resizeTimeout;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => {
+        const activeBtn = document.querySelector('.tab-btn.active');
+        const key = activeBtn ? activeBtn.dataset.tab : 'all';
+        if (charts[key]) {
+          charts[key].destroy();
+          delete charts[key];
+          initChartFor(key);
+        }
+      }, 250);
+    });
+
+    // Initialize the chart for whichever tab is active on load (defaults to "All Services")
+    initChartFor(document.querySelector('.tab-btn.active')?.dataset.tab || 'all');
+  </script>
+
+  <!-- Live-reload: listen for server-sent events and reload when logs change -->
+  <script>
+    (function(){
+      try{
+        var es = new EventSource('/events');
+        es.onmessage = function(e){
+          try{
+            var msg = JSON.parse(e.data);
+            if(msg && msg.type === 'reload'){
+              window.location.reload();
+            }
+          }catch(err){ console.warn('SSE parse', err); }
+        };
+        es.onerror = function(){ /* ignore */ };
+      }catch(err){ console.warn('SSE not available', err); }
+    })();
+  </script>
+
+</body>
+
+</html>
