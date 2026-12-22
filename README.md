@@ -1,4 +1,6 @@
-# LLM Honeypot
+# PromptTrap
+
+A multi-service honeypot for studying how LLM-driven agents respond to prompt injection across six decoy services.
 
 I use this personal cybersecurity project to study how AI agents respond to instructions hidden in server output. My main question is whether I can spot an agent following a clue from one service to another.
 
